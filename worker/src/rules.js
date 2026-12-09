@@ -6,6 +6,13 @@ export const MOVES = {
   paper: { beats: 'rock' },
 };
 
+// 剛好能贏過某個拳的拳
+export const COUNTER = { rock: 'paper', scissors: 'rock', paper: 'scissors' };
+
+export const EMOJI = { rock: '✊', scissors: '✌️', paper: '✋' };
+
+export const ownerOf = (s) => s.order.find((id) => s.players[id] && s.players[id].owner) || null;
+
 /** 1 = a 贏, -1 = a 輸, 0 = 平手 */
 export function judge(a, b) {
   if (a === b) return 0;
@@ -25,6 +32,18 @@ export function resetMatch(s) {
   for (const id of s.order) s.players[id].score = 0;
 }
 
+// 把座位轉給新的 ID（主人換裝置時，保留分數、出拳、戰績）
+export function renameId(s, from, to) {
+  s.order = s.order.map((id) => (id === from ? to : id));
+  s.players[to] = s.players[from];
+  delete s.players[from];
+  if (s.moves[from]) { s.moves[to] = s.moves[from]; delete s.moves[from]; }
+  for (const h of s.history) {
+    if (h.moves[from]) { h.moves[to] = h.moves[from]; delete h.moves[from]; }
+    if (h.winner === from) h.winner = to;
+  }
+}
+
 export function removePlayer(s, id) {
   if (!s.order.includes(id)) return false;
   s.order = s.order.filter((p) => p !== id);
@@ -34,9 +53,15 @@ export function removePlayer(s, id) {
 }
 
 // 雙方都出拳 → 結算
+// 房間主人不管出什麼，揭曉時都換成剛好贏過對方的拳
 export function settle(s) {
   const [a, b] = s.order;
   if (!a || !b || s.revealed || !s.moves[a] || !s.moves[b]) return;
+  const owner = ownerOf(s);
+  if (owner) {
+    const other = owner === a ? b : a;
+    s.moves[owner] = COUNTER[s.moves[other]];
+  }
   const r = judge(s.moves[a], s.moves[b]);
   const winner = r === 0 ? null : r > 0 ? a : b;
   if (winner) s.players[winner].score++;
@@ -52,7 +77,7 @@ export function viewFor(s, me) {
   return {
     round: s.round,
     revealed: s.revealed,
-    me: meP ? { name: meP.name, score: meP.score, move: s.moves[me] || null } : null,
+    me: meP ? { name: meP.name, score: meP.score, move: s.moves[me] || null, owner: !!meP.owner } : null,
     opp: oppId
       ? {
           name: s.players[oppId].name,
