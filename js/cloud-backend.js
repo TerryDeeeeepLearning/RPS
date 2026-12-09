@@ -9,9 +9,10 @@
   const WS_BASE = base.replace(/^http/, 'ws');
   const PING_MS = 25000;
 
-  function connect({ room, playerId, name }) {
+  function connect({ room, playerId, name, ownerKey }) {
     return new Promise((resolve, reject) => {
-      const url = `${WS_BASE}/api/room?pid=${encodeURIComponent(playerId)}&name=${encodeURIComponent(name)}`;
+      const url = `${WS_BASE}/api/room?pid=${encodeURIComponent(playerId)}&name=${encodeURIComponent(name)}`
+        + (ownerKey ? `&key=${encodeURIComponent(ownerKey)}` : '');
       let ws = null;
       let stateCb = null;
       let connCb = null;
@@ -55,6 +56,11 @@
             return;
           }
           if (msg.type === 'state') {
+            if (!msg.view.me) {
+              stopped = true;
+              if (stateCb) stateCb({ kicked: true });
+              return;
+            }
             retry = 0;
             setOnline(true);
             lastView = msg.view;
@@ -110,7 +116,7 @@
           const w = ws;
           setTimeout(() => { try { w.close(); } catch { /* ignore */ } }, 300);
         },
-        // 關閉/重新整理頁面：只斷線，伺服器會保留座位 2 分鐘
+        // 關閉頁面 / 回到主畫面 / 去作答：只斷線，伺服器會一直保留座位
         suspend() {
           stop();
           try { ws.close(); } catch { /* ignore */ }
@@ -121,5 +127,16 @@
     });
   }
 
-  window.Backend = { connect, isCloud: true };
+  // 主人重置房間：清掉其他玩家和比賽紀錄
+  async function resetRoom(ownerKey) {
+    const res = await fetch(`${base}/api/room/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: ownerKey }),
+    });
+    if (res.status === 403) throw new Error('FORBIDDEN');
+    if (!res.ok) throw new Error('NETWORK');
+  }
+
+  window.Backend = { connect, resetRoom, isCloud: true };
 })();
