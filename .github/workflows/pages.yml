@@ -1,0 +1,49 @@
+# 推送到 main 分支時，自動把前端部署到 GitHub Pages
+# 第一次使用前：repository 的 Settings → Pages → Source 要選「GitHub Actions」
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # 也可以在 Actions 頁面手動執行
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同時只跑一個部署，新的推送會取消還在排隊的舊部署
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 取得程式碼
+        uses: actions/checkout@v4
+
+      # 只放前端需要的檔案（不包含 worker/ 後端程式和 README）
+      - name: 準備網站檔案
+        run: |
+          mkdir _site
+          cp index.html editor.html manifest.json icon.svg _site/
+          cp -r css js data _site/
+          ls -R _site
+
+      - name: 設定 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上傳網站
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: 部署
+        id: deployment
+        uses: actions/deploy-pages@v4
