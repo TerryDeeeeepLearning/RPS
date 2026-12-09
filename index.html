@@ -37,6 +37,12 @@
       </form>
 
       <p class="hint" id="lobby-hint">先猜一次拳，「玩完請點我」就會亮起來喔</p>
+
+      <!-- 只有主人裝置看得到 -->
+      <div class="owner-bar hidden" id="owner-bar">
+        <span>👑 主人模式</span>
+        <button type="button" class="link-btn" id="btn-reset-room">重置房間</button>
+      </div>
     </section>
 
     <!-- ===== 對戰 ===== -->
@@ -65,6 +71,7 @@
         <div class="hand-slot opp-slot" id="opp-hand"></div>
         <div class="status" id="status" aria-live="polite">新的一輪：請出拳</div>
         <div class="hand-slot my-slot" id="my-hand"></div>
+        <p class="game-hint" id="game-hint"></p>
       </main>
 
       <footer class="controls">
