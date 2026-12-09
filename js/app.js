@@ -34,6 +34,9 @@
     status: $('#status'),
     choices: $('#choices'),
     btnNext: $('#btn-next'),
+    gameHint: $('#game-hint'),
+    ownerBar: $('#owner-bar'),
+    btnResetRoom: $('#btn-reset-room'),
     toast: $('#toast'),
   };
 
@@ -42,9 +45,25 @@
   const PID_KEY = 'rps-pid';    // 玩家 ID（sessionStorage 為主，localStorage 讓重開分頁也能回到原座位）
   const MODE_KEY = 'rps-mode';  // sessionStorage：重新整理前在哪個畫面（main / survey）
   const PLAYED_KEY = 'rps-played'; // localStorage：是否已猜過至少一次拳
+  const DONE_KEY = 'rps-survey-done'; // localStorage：是否已完成問答（survey.js 設定）
+  const OWNER_KEY = 'rps-owner-key';  // localStorage：主人密碼
 
   // 🧪 測試開關在 js/config.js
   const TEST_UNLOCK_DONE = !!(window.APP_CONFIG && window.APP_CONFIG.TEST_UNLOCK_DONE);
+
+  // 主人密碼：用「網址?owner=密碼」打開一次就會記住；「?owner=off」清除
+  (function readOwnerKey() {
+    const params = new URLSearchParams(location.search);
+    const key = params.get('owner');
+    if (key == null) return;
+    if (key === 'off' || key === '') localStorage.removeItem(OWNER_KEY);
+    else localStorage.setItem(OWNER_KEY, key);
+    params.delete('owner');
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  })();
+  const ownerKey = () => localStorage.getItem(OWNER_KEY) || '';
+  let ownerWarned = false;
 
   let playerId = null;
   let conn = null;
@@ -107,6 +126,7 @@
   async function init() {
     updateDoneButtons();
     loadNotice();
+    els.ownerBar.classList.toggle('hidden', !(ownerKey() && Backend.isCloud));
     // 測試用：網址加 #survey 直接進問答
     const mode = location.hash === '#survey' ? 'survey' : sessionStorage.getItem(MODE_KEY);
     if (mode === 'main') {
@@ -144,8 +164,20 @@
     if (!b.disabled) openSurvey();
   }));
 
+  // 主人：重置房間（清掉對方的座位和比賽紀錄，例如對方換了手機進不來時）
+  els.btnResetRoom.addEventListener('click', async () => {
+    if (!confirm('要重置房間嗎？\n對方的座位、出拳和比分都會清掉。')) return;
+    try {
+      await Backend.resetRoom(ownerKey());
+      toast('✓ 房間已重置');
+    } catch (err) {
+      toast(err.message === 'FORBIDDEN' ? '主人密碼不正確' : '重置失敗，請稍後再試');
+    }
+  });
+
+  // 主人裝置不用猜拳也能點（方便預覽問答）
   function hasPlayed() {
-    return TEST_UNLOCK_DONE || localStorage.getItem(PLAYED_KEY) === '1';
+    return TEST_UNLOCK_DONE || !!ownerKey() || localStorage.getItem(PLAYED_KEY) === '1';
   }
 
   // 主畫面的按鈕：猜過拳才能點（對戰結果畫面的按鈕只在揭曉後出現，見 render）
@@ -162,13 +194,18 @@
     if (localStorage.getItem(PLAYED_KEY) === '1') return;
     localStorage.setItem(PLAYED_KEY, '1');
     updateDoneButtons();
-    setTimeout(() => toast('玩夠了可以點下面的「玩完請點我」👇'), 1200);
+    setTimeout(() => toast('猜完囉！點下面的「玩完請點我」👇'), 1200);
+  }
+
+  // 只斷線、不讓出座位（非同步玩法：座位一直保留）
+  function disconnect() {
+    const c = conn;
+    conn = null;
+    if (c) c.suspend();
   }
 
   function openSurvey() {
-    const c = conn;
-    conn = null;
-    if (c) c.leave();
+    disconnect();
     sessionStorage.setItem(MODE_KEY, 'survey');
     if (location.hash) history.replaceState(null, '', location.pathname);
     showScreen('survey');
@@ -195,7 +232,7 @@
     showFormError('');
     setLobbyBusy(true);
     try {
-      conn = await Backend.connect({ room, playerId, name: getName() });
+      conn = await Backend.connect({ room, playerId, name: getName(), ownerKey: ownerKey() });
     } catch (err) {
       setLobbyBusy(false);
       sessionStorage.removeItem(MODE_KEY);
@@ -219,10 +256,9 @@
     els.btnJoin.textContent = busy ? '連線中…' : '開始猜拳';
   }
 
+  // 「‹」回主畫面：座位、出拳都會保留，之後按「開始猜拳」就回到原位
   function leave() {
-    const c = conn;
-    conn = null;
-    if (c) c.leave();
+    disconnect();
     backToLobby();
   }
 
@@ -251,22 +287,28 @@
 
   function onState(view) {
     if (view.kicked) {
-      // 離線太久且座位已被別人坐走
+      // 被主人重置房間、7 天沒動靜被清空，或座位被別人坐走
       conn = null;
       sessionStorage.removeItem(MODE_KEY);
       showScreen('lobby');
-      showFormError('你已離線太久，座位已被其他玩家使用');
+      showFormError('房間已經重置了，請重新按「開始猜拳」');
       return;
     }
     if (animating) { pendingView = view; return; }
     const first = !prev;
+
+    // 有存主人密碼但伺服器不認 → 提醒一次
+    if (first && ownerKey() && Backend.isCloud && !view.me.owner && !ownerWarned) {
+      ownerWarned = true;
+      toast('主人密碼不正確，目前是一般玩家');
+    }
     notify(prev, view);
     prev = view;
 
     // 重新整理回來時若本輪已揭曉，不重播動畫
     if (first && view.revealed) revealedRound = view.round;
 
-    if (view.revealed || view.history.length) markPlayed();
+    if ((view.revealed || view.history.length) && !view.me.owner) markPlayed();
 
     if (view.revealed && revealedRound !== view.round) {
       revealedRound = view.round;
@@ -297,8 +339,14 @@
     const M = RPS.MOVES;
     if (!me) return; // 已離開
 
+    // 對方（非主人）猜完一次後，要先完成「玩完請點我」才能再玩
+    const isOwner = !!me.owner;
+    const locked = !isOwner
+      && localStorage.getItem(PLAYED_KEY) === '1'
+      && localStorage.getItem(DONE_KEY) !== '1';
+
     // 計分板
-    els.meName.textContent = me.name + '（你）';
+    els.meName.textContent = (isOwner ? '👑 ' : '') + me.name + '（你）';
     els.meScore.textContent = shaking ? els.meScore.textContent : me.score;
     els.oppName.textContent = opp ? opp.name + (opp.online === false ? '（離線）' : '') : '等待中…';
     els.oppScore.textContent = opp ? (shaking ? els.oppScore.textContent : opp.score) : '-';
@@ -314,13 +362,24 @@
 
     // 中央狀態
     let status, statusCls;
+    let hint = '';
     let oppHand = { text: '?', cls: 'empty' };
     let myHand = { text: '', cls: 'empty' };
+    const oppAway = !opp || opp.online === false;
 
-    if (!opp) {
-      status = '等待對手加入…';
+    if (locked && !view.revealed) {
+      status = '先點「玩完請點我」看完再玩喔';
+      statusCls = 'waiting';
+    } else if (!opp && !me.move) {
+      status = '新的一輪：請出拳';
+      statusCls = '';
+      oppHand = { text: '…', cls: 'empty' };
+      hint = '對方還沒加入，你可以先出拳';
+    } else if (!opp && me.move) {
+      status = '已出拳，等待對方加入…';
       statusCls = 'waiting';
       oppHand = { text: '…', cls: 'empty' };
+      myHand = { text: M[me.move].emoji, cls: 'shown' };
     } else if (view.revealed) {
       if (shaking) {
         status = '剪刀・石頭・布！';
@@ -347,19 +406,31 @@
       statusCls = '';
     }
 
+    // 已出拳、還在等對方 → 告訴他可以先關掉
+    if (me.move && !view.revealed) {
+      hint = isOwner
+        ? '可以關閉視窗了，對方出拳時會寄信通知你 📩'
+        : oppAway ? '對方出拳後就會揭曉，可以先關閉視窗，晚點再回來看' : '';
+    }
+    if (view.revealed && !shaking && locked) hint = '看完「玩完請點我」才能再玩喔';
+
     els.status.textContent = status;
     els.status.className = 'status ' + statusCls;
+    els.gameHint.textContent = shaking ? '' : hint;
     setHand(els.oppHand, oppHand);
     setHand(els.myHand, myHand);
 
-    // 底部按鈕：結果畫面顯示「再來一輪」＋「玩完請點我」
-    const showNext = view.revealed && !shaking;
-    els.choices.classList.toggle('hidden', showNext);
-    els.btnNext.classList.toggle('hidden', !showNext);
-    els.btnDoneGame.classList.toggle('hidden', !showNext);
+    // 底部按鈕
+    //  結果畫面：主人 → 再來一輪；對方 → 玩完請點我（看完問答後才有再來一輪）
+    //  被鎖住時：只顯示玩完請點我
+    const showResult = view.revealed && !shaking;
+    const showChoices = !showResult && !locked;
+    els.choices.classList.toggle('hidden', !showChoices);
+    els.btnNext.classList.toggle('hidden', !(showResult && !locked));
+    els.btnDoneGame.classList.toggle('hidden', isOwner || !(showResult || locked));
     els.choices.classList.toggle('attention', !!opp && opp.hasMoved && !me.move);
     for (const btn of els.choices.querySelectorAll('.choice')) {
-      btn.disabled = !opp || !!me.move || view.revealed;
+      btn.disabled = !!me.move || view.revealed;
       btn.classList.toggle('selected', btn.dataset.move === me.move);
     }
   }
