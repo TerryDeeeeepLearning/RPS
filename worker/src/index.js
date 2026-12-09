@@ -15,7 +15,11 @@ function isAllowedOrigin(origin, env) {
   } catch {
     return false;
   }
-  const list = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+  // 只比對網域（就算設定裡多寫了路徑，例如 https://xxx.github.io/RPS/，也能正確比對）
+  const list = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+    if (s === '*') return s;
+    try { return new URL(s).origin; } catch { return s.replace(/\/+$/, ''); }
+  });
   return list.includes('*') || list.includes(origin);
 }
 
