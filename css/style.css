@@ -176,6 +176,25 @@ button { cursor: pointer; border: none; background: none; touch-action: manipula
 
 .hint { text-align: center; font-size: 13px; color: var(--muted); }
 
+.game-hint { min-height: 1.4em; margin-top: -6px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; padding: 0 12px; }
+.game-hint:empty { visibility: hidden; }
+
+.owner-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.link-btn {
+  color: #a86f68;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+  padding: 6px 4px;
+}
+
 /* ===== 對戰：頂部 ===== */
 .topbar { display: flex; align-items: center; justify-content: space-between; }
 .top-title { font-size: 17px; font-weight: 600; letter-spacing: 3px; }
