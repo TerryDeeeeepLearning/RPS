@@ -221,7 +221,7 @@
 
           submitMove(move) {
             mutate((s) => {
-              if (!RPS.MOVES[move] || s.revealed || s.moves[playerId] || s.order.length < 2) return false;
+              if (!RPS.MOVES[move] || s.revealed || s.moves[playerId]) return false;
               s.moves[playerId] = move;
               settle(s);
             });
