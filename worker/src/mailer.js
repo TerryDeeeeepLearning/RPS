@@ -20,6 +20,54 @@ function formatTime(ts) {
   return new Date(ts).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
 }
 
+async function sendViaResend(env, { subject, text, html, attachments }) {
+  if (env.DEV_NO_EMAIL === '1') {
+    console.log(`[DEV_NO_EMAIL] ${subject}\n${text}`);
+    return;
+  }
+  if (!env.RESEND_API_KEY || !env.MAIL_TO) throw new Error('RESEND_API_KEY / MAIL_TO 尚未設定');
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || '猜拳問答 <onboarding@resend.dev>',
+      to: [env.MAIL_TO],
+      subject,
+      text,
+      html,
+      ...(attachments ? { attachments } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+}
+
+const MOVE_TEXT = { rock: '✊ 石頭', scissors: '✌️ 剪刀', paper: '✋ 布' };
+
+/** 對方出拳 → 通知你 */
+export async function sendMoveNotice(env, { player, theirMove, revealed, myMove, ownerPresent }) {
+  const name = player || '對方';
+  let subject, line;
+  if (revealed) {
+    subject = `【猜拳】${name} 出拳了，你贏了 😎`;
+    line = `${name} 出了 ${MOVE_TEXT[theirMove]}，你是 ${MOVE_TEXT[myMove]}，你贏了！\n他現在可以點「玩完請點我」開始作答。`;
+  } else {
+    subject = `【猜拳】${name} 出拳了，換你！`;
+    line = ownerPresent
+      ? `${name} 已經出拳了，換你出拳就會揭曉結果（不管出什麼你都會贏）。`
+      : `${name} 已經出拳了，但你還沒進房間。打開網站出拳就會揭曉結果。`;
+  }
+  const site = env.SITE_URL || '';
+  const text = `${line}${site ? `\n\n打開遊戲：${site}` : ''}\n\n時間：${formatTime(Date.now())}`;
+  const html = `
+<div style="font-family:system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;color:#4d4743;max-width:520px;margin:0 auto;padding:20px;background:#f5f2ec;border-radius:10px">
+  <p style="font-size:40px;margin:0">${revealed ? '😎' : '🔔'}</p>
+  <p style="font-size:17px;line-height:1.8;white-space:pre-line">${escapeHtml(line)}</p>
+  ${site ? `<p><a href="${escapeHtml(site)}" style="display:inline-block;background:#7f958e;color:#fbf9f5;padding:10px 18px;border-radius:8px;text-decoration:none">打開遊戲</a></p>` : ''}
+  <p style="color:#8e867d;font-size:12px">${escapeHtml(formatTime(Date.now()))}</p>
+</div>`;
+  await sendViaResend(env, { subject, text, html });
+}
+
 /**
  * @param {object} env
  * @param {{player:string,total:number,createdAt:number}} meta
@@ -96,22 +144,12 @@ export async function sendResultEmail(env, meta, answers, complete) {
   const zipName = `回覆_${safeName(player)}_${stamp}.zip`;
 
   if (env.DEV_NO_EMAIL === '1') {
-    console.log(`[DEV_NO_EMAIL] ${subject}\n${text}\n附件：${zipName}（${zip.length} bytes，檔案 ${files.length} 個）`);
-    return;
+    console.log(`[DEV_NO_EMAIL] 附件：${zipName}（${zip.length} bytes，檔案 ${files.length} 個）`);
   }
-  if (!env.RESEND_API_KEY || !env.MAIL_TO) throw new Error('RESEND_API_KEY / MAIL_TO 尚未設定');
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: env.MAIL_FROM || '猜拳問答 <onboarding@resend.dev>',
-      to: [env.MAIL_TO],
-      subject,
-      text,
-      html,
-      attachments: [{ filename: zipName, content: toBase64(zip) }],
-    }),
+  await sendViaResend(env, {
+    subject,
+    text,
+    html,
+    attachments: [{ filename: zipName, content: toBase64(zip) }],
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
 }
