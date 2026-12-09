@@ -1,5 +1,6 @@
 // Worker 入口：路由 + CORS
-//   GET  /api/room                  WebSocket，猜拳房間
+//   GET  /api/room                  WebSocket，猜拳房間（?pid=&name=&key=主人密碼）
+//   POST /api/room/reset            主人重置房間（body: { key }）
 //   POST /api/survey/:sid/answer    存一題的回答（multipart：meta + file）
 //   POST /api/survey/:sid/finish    全部完成 → 寄信
 import { GameRoom } from './game-room.js';
@@ -49,6 +50,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
+      // 主人重置房間
+      if (url.pathname === '/api/room/reset' && request.method === 'POST') {
+        const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName('main'));
+        const res = await stub.fetch(new Request('https://room/reset', request));
+        return withCors(res, cors);
+      }
+
       // 猜拳房間（固定一間）
       if (url.pathname === '/api/room') {
         if (request.headers.get('Upgrade') !== 'websocket') {
