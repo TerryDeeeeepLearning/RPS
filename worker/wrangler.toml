@@ -1,0 +1,30 @@
+# Cloudflare Worker 設定
+# 部署步驟請看專案根目錄的 README.md
+
+name = "rps-game"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# 允許連線的前端網址（你的 GitHub Pages 網址，只填到網域，不含路徑），多個用逗號分隔
+# 例如 "https://yourname.github.io"。localhost / 127.0.0.1 一律允許，方便本機測試
+ALLOWED_ORIGINS = "https://YOUR-GITHUB-NAME.github.io"
+
+# 寄件者。用 Resend 免費方案、沒有自己的網域時，維持 onboarding@resend.dev 即可
+MAIL_FROM = "猜拳問答 <onboarding@resend.dev>"
+
+# 以下兩個是機密，不要寫在這裡，請用指令設定：
+#   npx wrangler secret put RESEND_API_KEY   ← Resend 的 API Key
+#   npx wrangler secret put MAIL_TO          ← 收結果的 email（要和註冊 Resend 的信箱相同）
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[durable_objects.bindings]]
+name = "SURVEY"
+class_name = "SurveySession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom", "SurveySession"]
