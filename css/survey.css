@@ -1,0 +1,209 @@
+/* ===== 問答畫面 ===== */
+.sv-progress {
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.sv-progress-bar {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.sv-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sv-footer { padding-top: 8px; }
+.sv-loading { text-align: center; color: var(--muted); margin-top: 40px; }
+
+/* 介紹 / 結尾 */
+.sv-intro { text-align: center; padding: 16px 6px; }
+.sv-intro-emoji { font-size: 50px; animation: bob 2.6s ease-in-out infinite; }
+.sv-intro-img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+  object-fit: contain;
+  border-radius: var(--radius);
+  animation: bob 2.6s ease-in-out infinite;
+}
+.sv-intro-title { font-size: 24px; font-weight: 700; letter-spacing: 2px; margin: 12px 0 16px; }
+.sv-text { font-size: 16px; line-height: 1.9; text-align: left; }
+.sv-intro .sv-text { text-align: center; }
+.sv-meta { margin-top: 20px; color: var(--muted); font-size: 13px; letter-spacing: 1px; }
+
+.sv-test {
+  margin-top: 28px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sv-send-status { margin-top: 24px; font-size: 14px; color: var(--muted); }
+.sv-send-status.ok { color: var(--accent-dark); font-weight: 600; }
+.sv-send-status.error { color: #a86f68; }
+.sv-retry {
+  margin-left: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  color: inherit;
+  font-size: 13px;
+}
+.sv-error { text-align: center; }
+
+/* 題目卡 */
+.sv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: slide-up 0.3s ease;
+}
+.sv-count { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+.sv-q { font-size: 20px; font-weight: 600; line-height: 1.55; margin-top: -8px; }
+.sv-req { color: var(--lose); }
+
+.sv-input {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--text);
+  padding: 13px 14px;
+  font-size: 17px;
+  outline: none;
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.sv-input::placeholder { color: #b5ada3; }
+.sv-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sv-input:disabled { background: var(--surface-2); color: var(--muted); }
+.sv-textarea { line-height: 1.7; }
+
+/* 滑桿 */
+.sv-slider { display: flex; flex-direction: column; gap: 10px; }
+.sv-slider-value {
+  text-align: center;
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.sv-slider-labels { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+
+.sv-range {
+  --pct: 50%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px; /* 加大觸控區 */
+  background: transparent;
+  touch-action: pan-y;
+}
+.sv-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--pct), var(--border) var(--pct));
+}
+.sv-range::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--pct), var(--border) var(--pct));
+}
+.sv-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--field);
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 6px rgba(77, 71, 67, 0.18);
+}
+.sv-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--field);
+  border: 2px solid var(--accent);
+}
+.sv-range:disabled { opacity: 0.6; }
+
+/* 單選 */
+.sv-options { display: flex; flex-direction: column; gap: 8px; }
+.sv-option {
+  min-height: 50px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--field);
+  text-align: left;
+  font-size: 16px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.sv-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+.sv-option.selected::before { content: '✓ '; color: var(--accent); font-weight: 700; }
+.sv-option:disabled:not(.selected) { opacity: 0.45; }
+
+/* 上傳 */
+.sv-file { display: flex; flex-direction: column; gap: 12px; }
+.sv-file-preview img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.sv-file-name { font-size: 12px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+
+/* 我的回答 */
+.sv-reply { animation: slide-up 0.35s ease; }
+.sv-reply-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; margin: 0 0 6px 2px; }
+.sv-bubble {
+  background: #f1e7e1;
+  border: 1px solid #e2d3c9;
+  border-radius: 2px var(--radius) var(--radius) var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sv-bubble-text { font-size: 16px; line-height: 1.8; }
+.sv-bubble-img { width: 100%; border-radius: var(--radius-sm); display: block; }
+
+.sv-compare { display: flex; flex-direction: column; gap: 8px; }
+.sv-compare-row { display: grid; grid-template-columns: 24px 1fr 36px; align-items: center; gap: 8px; font-size: 13px; }
+.sv-compare-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.sv-bar { height: 6px; border-radius: 3px; background: rgba(77, 71, 67, 0.1); overflow: hidden; }
+.sv-bar-fill { display: block; height: 100%; border-radius: 3px; }
+.sv-bar-fill.you { background: var(--accent); }
+.sv-bar-fill.me { background: var(--notice); }
+
+@keyframes slide-up { from { opacity: 0; transform: translateY(10px); } }

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9e4dc">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="猜拳對決">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/survey.css">
+  <title>猜拳對決</title>
+</head>
+<body>
+  <div id="app">
+
+    <!-- ===== 大廳 ===== -->
+    <section id="screen-lobby" class="screen active">
+      <div class="lobby-hero">
+        <div class="hero-emoji" aria-hidden="true">✊✌️✋</div>
+        <h1>猜拳對決</h1>
+        <p class="sub">一對一・輪流出拳</p>
+      </div>
+
+      <form id="lobby-form" class="card" novalidate>
+        <label class="field">
+          <span>暱稱</span>
+          <input id="input-name" maxlength="12" placeholder="輸入你的暱稱" autocomplete="nickname">
+        </label>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button type="submit" class="btn primary" id="btn-join">開始猜拳</button>
+        <button type="button" class="btn ghost btn-done" id="btn-done-lobby" disabled>玩完請點我</button>
+      </form>
+
+      <p class="hint" id="lobby-hint">先猜一次拳，「玩完請點我」就會亮起來喔</p>
+    </section>
+
+    <!-- ===== 對戰 ===== -->
+    <section id="screen-game" class="screen">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-leave" aria-label="離開遊戲">‹</button>
+        <div class="top-title" id="top-title">猜拳對決</div>
+        <button class="icon-btn" id="btn-share" aria-label="邀請朋友">⤴</button>
+      </header>
+
+      <div class="scoreboard">
+        <div class="player me">
+          <span class="p-name" id="me-name">你</span>
+          <span class="p-score" id="me-score">0</span>
+        </div>
+        <div class="round">第 <b id="round-no">1</b> 輪</div>
+        <div class="player opp">
+          <span class="p-name" id="opp-name">等待中…</span>
+          <span class="p-score" id="opp-score">-</span>
+        </div>
+      </div>
+
+      <ol class="history" id="history" aria-label="最近戰績"></ol>
+
+      <main class="arena">
+        <div class="hand-slot opp-slot" id="opp-hand"></div>
+        <div class="status" id="status" aria-live="polite">新的一輪：請出拳</div>
+        <div class="hand-slot my-slot" id="my-hand"></div>
+      </main>
+
+      <footer class="controls">
+        <div class="choices" id="choices">
+          <button class="choice" data-move="rock"><span class="emoji">✊</span><span class="label">石頭</span></button>
+          <button class="choice" data-move="scissors"><span class="emoji">✌️</span><span class="label">剪刀</span></button>
+          <button class="choice" data-move="paper"><span class="emoji">✋</span><span class="label">布</span></button>
+        </div>
+        <button class="btn primary hidden" id="btn-next">再來一輪</button>
+        <button class="btn ghost btn-done glow small hidden" id="btn-done-game">玩完請點我</button>
+      </footer>
+    </section>
+
+    <!-- ===== 問答 ===== -->
+    <section id="screen-survey" class="screen">
+      <header class="topbar">
+        <button class="icon-btn" id="sv-back" aria-label="返回">‹</button>
+        <div class="top-title">小問答</div>
+        <span class="icon-btn placeholder" aria-hidden="true"></span>
+      </header>
+      <div class="sv-progress"><div class="sv-progress-bar" id="sv-progress-bar"></div></div>
+      <div class="sv-body" id="sv-body"></div>
+      <footer class="sv-footer">
+        <button class="btn primary" id="sv-action">開始</button>
+      </footer>
+    </section>
+
+    <!-- ===== 開始前提醒 =====
+         文字請在「問題編輯器 → 開始前提醒」修改（存在 data/survey.json 的 "notice"）。
+         下面這段只是讀不到 survey.json 時的備用內容。 -->
+    <div class="modal-backdrop hidden" id="modal-start">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-start-text">
+        <div class="modal-icon" id="modal-start-icon" aria-hidden="true">⏰</div>
+        <p class="modal-text" id="modal-start-text">此遊戲需要約 <b>10 分鐘</b>的時間，
+請確保你有獨自在房間的空閒時間，
+且心情愉悅 😊</p>
+        <div class="modal-actions">
+          <button class="btn ghost" id="modal-cancel">再等等</button>
+          <button class="btn primary" id="modal-ok">我準備好了</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/mock-backend.js"></script>
+  <script src="js/cloud-backend.js"></script>
+  <script src="js/survey-store.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/survey.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

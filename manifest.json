@@ -1,0 +1,13 @@
+{
+  "name": "猜拳對決",
+  "short_name": "猜拳",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9e4dc",
+  "theme_color": "#e9e4dc",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

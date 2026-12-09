@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#e9e4dc">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <title>問題編輯器</title>
+</head>
+<body class="editor">
+  <header class="ed-top">
+    <div class="ed-top-inner">
+      <h1>📝 問題編輯器</h1>
+      <div class="ed-actions">
+        <a class="ed-btn" href="index.html#survey" target="_blank" rel="noopener">👀 預覽</a>
+        <button class="ed-btn" id="ed-export" type="button">⬇ 匯出</button>
+        <label class="ed-btn">⬆ 匯入<input type="file" id="ed-import" accept=".json,application/json" hidden></label>
+        <button class="ed-btn danger" id="ed-reset" type="button">↺ 還原</button>
+      </div>
+    </div>
+    <p class="ed-status" id="ed-status" aria-live="polite"></p>
+  </header>
+
+  <main class="ed-main">
+    <details class="ed-help">
+      <summary>怎麼讓對方看到我的問題？</summary>
+      <ol>
+        <li>在這裡編輯，內容會<b>自動儲存在這台瀏覽器</b>（按「預覽」可以看到效果）。</li>
+        <li>完成後按「⬇ 匯出」，會下載 <code>survey.json</code>。</li>
+        <li>把它放到專案的 <code>data/</code> 資料夾（取代舊檔），再上傳到 GitHub，對方就會看到新的問題。</li>
+      </ol>
+      <p>「↺ 還原」會丟掉本機草稿，改回目前 <code>data/survey.json</code> 的內容。</p>
+    </details>
+
+    <section class="ed-card">
+      <h2>開始前提醒 <small class="ed-sub">按「開始猜拳」後跳出的視窗</small></h2>
+      <div class="ed-label">小圖
+        <div id="ed-notice-icon"></div>
+      </div>
+      <label class="ed-label">提醒文字（用 **兩個星號** 包起來的字會變粗體）
+        <textarea class="ed-input" id="ed-notice-text" rows="4"></textarea>
+      </label>
+      <div class="ed-row">
+        <label class="ed-label">確定按鈕
+          <input class="ed-input" id="ed-notice-ok" maxlength="12" placeholder="我準備好了">
+        </label>
+        <label class="ed-label">取消按鈕
+          <input class="ed-input" id="ed-notice-cancel" maxlength="12" placeholder="再等等">
+        </label>
+      </div>
+    </section>
+
+    <section class="ed-card">
+      <h2>開頭介紹 <small class="ed-sub">按「玩完請點我」後的第一頁</small></h2>
+      <div class="ed-label">小圖
+        <div id="ed-intro-icon"></div>
+        <p class="ed-note">可以填一個 Emoji，或上傳一張圖片（有圖片時會顯示圖片）。兩個都空白就不顯示小圖。</p>
+      </div>
+      <label class="ed-label">標題
+        <input class="ed-input" id="ed-intro-title" maxlength="60" placeholder="例如：謝謝你陪我猜拳！">
+      </label>
+      <label class="ed-label">介紹內容
+        <textarea class="ed-input" id="ed-intro-text" rows="7" placeholder="在這裡寫下你想對他說的話…"></textarea>
+      </label>
+    </section>
+
+    <div id="ed-questions" class="ed-questions"></div>
+
+    <section class="ed-add">
+      <p>新增問題</p>
+      <div class="ed-add-buttons" id="ed-add-buttons"></div>
+    </section>
+
+    <section class="ed-card">
+      <h2>結尾</h2>
+      <div class="ed-label">小圖
+        <div id="ed-outro-icon"></div>
+      </div>
+      <label class="ed-label">結尾文字
+        <textarea class="ed-input" id="ed-outro" rows="4" placeholder="回答完所有問題後顯示的話"></textarea>
+      </label>
+    </section>
+  </main>
+
+  <script src="js/survey-store.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>
